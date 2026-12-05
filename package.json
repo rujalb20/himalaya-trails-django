@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "npx @tailwindcss/cli -i ./static/css/theme.css -o ./static/css/output.css --minify"
+    "build": "npx @tailwindcss/cli -i ./theme.css -o ./static/css/output.css --minify"
   },
   "keywords": [],
   "author": "",
