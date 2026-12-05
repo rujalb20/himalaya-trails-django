@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore Our Tours | {{ site_settings.site_name }}{% endblock %}
+{% block meta_description %}Browse curated Himalayan tours and treks. Filter packages by destination, maximum duration, and budget with {{ site_settings.site_name }}.{% endblock %}
+
+{% block content %}
+<!-- 1. PAGE HEADING -->
+<section class="bg-primary text-white py-14 md:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <p class="text-xs font-semibold uppercase tracking-widest text-amber-300 mb-2">
+            Curated Mountain Packages
+        </p>
+        <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
+            Explore Our Tours
+        </h1>
+        <p class="text-slate-200 max-w-2xl text-base sm:text-lg leading-relaxed">
+            Discover multi-day treks, scenic valley getaways, and high-altitude expeditions tailored to your schedule and budget.
+        </p>
+    </div>
+</section>
+
+<!-- 2. FILTER SECTION & 3. TOURS GRID -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+    <!-- Filter Bar -->
+    <form method="get" action="{% url 'tour_list' %}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 mb-10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <!-- Destination Dropdown -->
+            <div>
+                <label for="filter-destination" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                    Destination
+                </label>
+                <select id="filter-destination" name="destination" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">All Destinations</option>
+                    {% for destination in destinations %}
+                        <option value="{{ destination.slug }}" {% if selected_destination == destination.slug %}selected{% endif %}>
+                            {{ destination.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Maximum Duration Filter -->
+            <div>
+                <label for="filter-days" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                    Max Duration (Days)
+                </label>
+                <input
+                    type="number"
+                    id="filter-days"
+                    name="days"
+                    min="1"
+                    value="{{ days }}"
+                    placeholder="e.g. 7"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+            </div>
+
+            <!-- Maximum Price Filter -->
+            <div>
+                <label for="filter-price" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                    Max Price (&#8377;)
+                </label>
+                <input
+                    type="number"
+                    id="filter-price"
+                    name="max_price"
+                    min="0"
+                    step="500"
+                    value="{{ max_price }}"
+                    placeholder="e.g. 25000"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+            </div>
+
+            <!-- Apply & Clear Buttons -->
+            <div class="flex items-center gap-3">
+                <button type="submit" class="flex-1 bg-accent hover:bg-accent-hover text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer">
+                    Apply Filters
+                </button>
+                {% if selected_destination or days or max_price %}
+                    <a href="{% url 'tour_list' %}" class="px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-medium text-ink-muted hover:text-ink hover:bg-slate-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                        Clear
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+
+    <!-- Results Count Summary -->
+    <div class="flex items-center justify-between mb-6">
+        <p class="text-sm text-ink-muted">
+            Showing <span class="font-semibold text-ink">{{ tours|length }}</span> tour{{ tours|length|pluralize }}
+        </p>
+        {% if selected_destination or days or max_price %}
+            <a href="{% url 'tour_list' %}" class="text-sm font-semibold text-accent hover:text-accent-hover transition">
+                Clear all filters
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Responsive Tours Grid (1 col mobile, 2 cols tablet, 3 cols desktop) -->
+    {% if tours %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for tour in tours %}
+                <article class="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-lg transition flex flex-col">
+                    <!-- Tour Cover Image + Destination Badge -->
+                    <a href="{% url 'tour_detail' tour.slug %}" class="block relative aspect-[16/10] overflow-hidden bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                        {% if tour.cover_image %}
+                            <img
+                                src="{{ tour.cover_image.url }}"
+                                alt="{{ tour.title }} in {{ tour.destination.name }}"
+                                class="w-full h-full object-cover hover:scale-105 transition duration-500"
+                            >
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-heading font-semibold px-4 text-center">
+                                {{ tour.title }}
+                            </div>
+                        {% endif %}
+                        <span class="absolute top-3 left-3 bg-primary/90 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                            {{ tour.destination.name }}
+                        </span>
+                    </a>
+
+                    <!-- Tour Details -->
+                    <div class="p-6 flex-grow flex flex-col">
+                        <div class="flex items-center gap-2 text-xs font-medium text-ink-muted mb-2">
+                            <span>{{ tour.days }} Day{{ tour.days|pluralize }}</span>
+                            <span aria-hidden="true">&bull;</span>
+                            <span>{{ tour.destination.name }}</span>
+                        </div>
+
+                        <h2 class="font-heading text-xl font-bold text-primary mb-2">
+                            <a href="{% url 'tour_detail' tour.slug %}" class="hover:text-accent transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+                                {{ tour.title }}
+                            </a>
+                        </h2>
+
+                        <p class="text-sm text-ink-muted leading-relaxed mb-6 flex-grow">
+                            {{ tour.description|truncatewords:22 }}
+                        </p>
+
+                        <!-- Price & View Details Button -->
+                        <div class="pt-4 border-t border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="block text-xs text-ink-muted">Starting from</span>
+                                <span class="text-lg font-bold text-primary">&#8377;{{ tour.price }}</span>
+                            </div>
+                            <a href="{% url 'tour_detail' tour.slug %}" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+                                View Details
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- 4. EMPTY RESULTS MESSAGE -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center max-w-xl mx-auto">
+            <h2 class="font-heading text-2xl font-bold text-primary mb-2">
+                No Tours Found
+            </h2>
+            <p class="text-sm text-ink-muted leading-relaxed mb-6">
+                No tour packages matched your current filter criteria. Try increasing your maximum price or duration, or clear the filters to view all available tours.
+            </p>
+            <a href="{% url 'tour_list' %}" class="inline-block bg-accent hover:bg-accent-hover text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                Clear Filters &amp; Show All Tours
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

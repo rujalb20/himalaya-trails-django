@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   HIMALAYA TRAILS - SINGLE-FILE THEME CONFIGURATION
+   Edit the colors and fonts below to rebrand the entire website.
+   ========================================================================== */
+
+@theme {
+    /* Brand Colors */
+    --color-primary: #0f4c5c;
+    --color-primary-hover: #0a3642;
+    --color-accent: #e36414;
+    --color-accent-hover: #c8530d;
+
+    /* Surface & Text Colors */
+    --color-surface-bg: #f8fafc;
+    --color-ink: #1e293b;
+    --color-ink-muted: #64748b;
+
+    /* Typography */
+    --font-heading: "Playfair Display", Georgia, serif;
+    --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+}

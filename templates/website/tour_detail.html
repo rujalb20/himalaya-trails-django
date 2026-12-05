@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ tour.title }} ({{ tour.days }} Days) | {{ site_settings.site_name }}{% endblock %}
+{% block meta_description %}{{ tour.description|truncatewords:25 }}{% endblock %}
+
+{% block content %}
+<!-- 1. TOUR HEADER & SUMMARY -->
+<section class="bg-primary text-white py-12 md:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Breadcrumb -->
+        <nav aria-label="Breadcrumb" class="text-xs font-medium text-slate-300 mb-4 flex items-center gap-2">
+            <a href="{% url 'home' %}" class="hover:text-white transition">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="{% url 'tour_list' %}" class="hover:text-white transition">Tours</a>
+            <span aria-hidden="true">/</span>
+            <a href="{% url 'tour_list' %}?destination={{ tour.destination.slug }}" class="text-amber-300 hover:underline">
+                {{ tour.destination.name }}
+            </a>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div>
+                <span class="inline-block bg-white/15 text-amber-300 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+                    {{ tour.destination.name }}
+                </span>
+                <h1 class="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
+                    {{ tour.title }}
+                </h1>
+            </div>
+
+            <!-- Price & Duration Badges -->
+            <div class="flex flex-wrap items-center gap-4 bg-white/10 border border-white/15 rounded-2xl px-5 py-4 shrink-0">
+                <div>
+                    <span class="block text-xs text-slate-300">Duration</span>
+                    <span class="text-lg font-bold text-white">{{ tour.days }} Day{{ tour.days|pluralize }}</span>
+                </div>
+                <div class="h-8 w-px bg-white/20" aria-hidden="true"></div>
+                <div>
+                    <span class="block text-xs text-slate-300">Starting Price</span>
+                    <span class="text-2xl font-bold text-amber-300">&#8377;{{ tour.price }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MAIN CONTENT & STICKY ENQUIRY SIDEBAR -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
+
+        <!-- LEFT COLUMN (2/3): COVER IMAGE, OVERVIEW, ITINERARY ACCORDION & GALLERY -->
+        <div class="lg:col-span-2 space-y-12">
+
+            <!-- Cover Image -->
+            {% if tour.cover_image %}
+                <div class="aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 shadow-sm">
+                    <img
+                        src="{{ tour.cover_image.url }}"
+                        alt="{{ tour.title }} in {{ tour.destination.name }}"
+                        class="w-full h-full object-cover"
+                    >
+                </div>
+            {% endif %}
+
+            <!-- Tour Overview -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+                <h2 class="font-heading text-2xl sm:text-3xl font-bold text-primary mb-4">
+                    Tour Overview
+                </h2>
+                <div class="text-ink leading-relaxed space-y-4 text-base">
+                    {{ tour.description|linebreaks }}
+                </div>
+            </div>
+            <!-- 1.5. WHAT'S INCLUDED -->
+{% if tour.get_inclusions_list %}
+<section class="tour-inclusions mb-4">
+    <h3>What's Included</h3>
+    <ul>
+        {% for inclusion in tour.get_inclusions_list %}
+            <li>{{ inclusion }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+            <!-- 2. DAY-BY-DAY ITINERARY ACCORDION -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-widest text-accent mb-1">Schedule</p>
+                        <h2 class="font-heading text-2xl sm:text-3xl font-bold text-primary">
+                            Day-by-Day Itinerary
+                        </h2>
+                    </div>
+                    {% if itinerary_days %}
+                        <button type="button" id="toggle-all-days" class="text-xs font-semibold text-primary hover:text-accent underline underline-offset-4 self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+                            Expand All Days
+                        </button>
+                    {% endif %}
+                </div>
+
+                {% if itinerary_days %}
+                    <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden" id="itinerary-accordion">
+                        {% for day in itinerary_days %}
+                            <div class="bg-white">
+                                <h3>
+                                    <button
+                                        type="button"
+                                        class="accordion-trigger w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent cursor-pointer"
+                                        aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"
+                                        aria-controls="day-panel-{{ day.day_number }}"
+                                        id="day-btn-{{ day.day_number }}"
+                                    >
+                                        <span class="flex items-center gap-3">
+                                            <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-primary/10 text-primary text-xs font-bold shrink-0">
+                                                Day {{ day.day_number }}
+                                            </span>
+                                            <span class="font-heading text-base sm:text-lg font-bold text-ink">
+                                                {{ day.title }}
+                                            </span>
+                                        </span>
+                                        <svg class="accordion-icon w-5 h-5 text-ink-muted shrink-0 transition-transform duration-200 {% if forloop.first %}rotate-180{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
+                                </h3>
+                                <div
+                                    id="day-panel-{{ day.day_number }}"
+                                    role="region"
+                                    aria-labelledby="day-btn-{{ day.day_number }}"
+                                    class="accordion-panel px-5 pb-5 pt-1 text-sm text-ink-muted leading-relaxed {% if not forloop.first %}hidden{% endif %}"
+                                >
+                                    {{ day.description|linebreaks }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-sm text-ink-muted">
+                        Detailed day-by-day itinerary will be shared upon enquiry.
+                    </p>
+                {% endif %}
+            </div>
+
+            <!-- 3. TOUR GALLERY -->
+            {% if gallery_images %}
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
+                    <p class="text-xs font-semibold uppercase tracking-widest text-accent mb-1">Photos</p>
+                    <h2 class="font-heading text-2xl sm:text-3xl font-bold text-primary mb-6">
+                        Tour Gallery
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {% for photo in gallery_images %}
+                            {% if photo.image %}
+                                <figure class="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                                    <img
+                                        src="{{ photo.image.url }}"
+                                        alt="{{ photo.alt_text|default:tour.title }}"
+                                        class="w-full h-full object-cover hover:scale-105 transition duration-500"
+                                        loading="lazy"
+                                    >
+                                </figure>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT COLUMN (1/3): STICKY BOOKING ENQUIRY FORM -->
+        <aside class="lg:sticky lg:top-24">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-md p-6 sm:p-7">
+                <p class="text-xs font-semibold uppercase tracking-widest text-accent mb-1">Book This Package</p>
+                <h2 class="font-heading text-2xl font-bold text-primary mb-2">
+                    Send an Enquiry
+                </h2>
+                <p class="text-xs text-ink-muted mb-6">
+                    Enquiring for <strong class="text-ink">{{ tour.title }}</strong> ({{ tour.days }} Day{{ tour.days|pluralize }} &bull; &#8377;{{ tour.price }}).
+                </p>
+
+                <form method="post" action="{% url 'tour_detail' tour.slug %}" class="space-y-4" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div role="alert" class="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="space-y-4 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-slate-300 [&_input]:px-3.5 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-slate-300 [&_textarea]:px-3.5 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:text-ink">
+                        <div>
+                            <label for="{{ form.name.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                                Full Name <span class="text-red-600">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% for error in form.name.errors %}
+                                <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.email.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                                Email Address <span class="text-red-600">*</span>
+                            </label>
+                            {{ form.email }}
+                            {% for error in form.email.errors %}
+                                <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.phone.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                                Phone Number <span class="text-red-600">*</span>
+                            </label>
+                            {{ form.phone }}
+                            {% for error in form.phone.errors %}
+                                <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.message.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                                Travel Details &amp; Questions <span class="text-red-600">*</span>
+                            </label>
+                            {{ form.message }}
+                            {% for error in form.message.errors %}
+                                <p class="mt-1 text-xs text-red-600">{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-accent hover:bg-accent-hover text-white font-semibold py-3 px-4 rounded-xl text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer">
+                        Submit Tour Enquiry
+                    </button>
+                </form>
+
+                {% if site_settings.phone_number %}
+                    <p class="mt-4 pt-4 border-t border-slate-200 text-center text-xs text-ink-muted">
+                        Prefer to talk? Call us at
+                        <a href="tel:{{ site_settings.phone_number }}" class="font-semibold text-primary hover:text-accent">
+                            {{ site_settings.phone_number }}
+                        </a>
+                    </p>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const triggers = document.querySelectorAll('.accordion-trigger');
+        const toggleAllBtn = document.getElementById('toggle-all-days');
+
+        triggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+                const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+                const icon = trigger.querySelector('.accordion-icon');
+
+                trigger.setAttribute('aria-expanded', String(!isExpanded));
+                if (panel) panel.classList.toggle('hidden');
+                if (icon) icon.classList.toggle('rotate-180');
+            });
+        });
+
+        if (toggleAllBtn) {
+            toggleAllBtn.addEventListener('click', () => {
+                const anyCollapsed = Array.from(triggers).some(
+                    (btn) => btn.getAttribute('aria-expanded') === 'false'
+                );
+
+                triggers.forEach((trigger) => {
+                    const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+                    const icon = trigger.querySelector('.accordion-icon');
+                    trigger.setAttribute('aria-expanded', String(anyCollapsed));
+                    if (panel) panel.classList.toggle('hidden', !anyCollapsed);
+                    if (icon) icon.classList.toggle('rotate-180', anyCollapsed);
+                });
+
+                toggleAllBtn.textContent = anyCollapsed ? 'Collapse All Days' : 'Expand All Days';
+            });
+        }
+    });
+</script>
+{% endblock %}
